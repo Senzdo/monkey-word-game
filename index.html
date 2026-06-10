@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monkey Word Speed Chain</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@900&family=Mali:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #FFFDE7; --brown: #5D4037; --yellow: #FFD54F; --red: #E53935; --orange: #FB8C00; --green: #43A047; }
+        * { box-sizing: border-box; font-family: 'Mali', cursive; }
+        body { 
+            background-color: var(--bg); 
+            background-image: radial-gradient(#FFE082 15%, transparent 15%), radial-gradient(#FFE082 15%, transparent 15%); 
+            background-position: 0 0, 30px 30px; background-size: 60px 60px; 
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; 
+            overflow-x: hidden;
+        }
+        .hidden { display: none !important; }
+
+        @keyframes bouncyTitle {
+            0%, 100% { transform: translateY(0) rotate(-1deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        #main-title {
+            font-family: 'Comfortaa', cursive; font-size: 3.2rem; color: #000; text-align: center; margin-bottom: 20px;
+            text-shadow: -3px -3px 0 var(--yellow), 3px -3px 0 var(--yellow), -3px 3px 0 var(--yellow), 3px 3px 0 var(--yellow), 6px 6px 0 var(--brown);
+            animation: bouncyTitle 2s infinite ease-in-out;
+        }
+
+        /* 👑 โครงสร้างจัดการแอนิเมชันสไลด์การ์ด */
+        .slider-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .slide-card {
+            width: 100% !important;
+            max-width: 850px !important;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s ease-in-out;
+        }
+
+        .card { background: #FFFAFAF0; border: 6px solid var(--brown); border-radius: 30px; padding: 30px; width: 95%; max-width: 850px; box-shadow: 10px 10px 0 rgba(0,0,0,0.1); text-align: center; position: relative; }
+        .setup-grid { display: flex; gap: 20px; flex-wrap: wrap; }
+        .setup-card { flex: 1; min-width: 300px; background: #FFF3E0; border: 4px solid var(--brown); border-radius: 25px; padding: 20px; }
+
+        .input-label { text-align: left; font-weight: bold; color: var(--brown); font-size: 0.95rem; margin: 8px 0 4px 4px; }
+        input { width: 100%; padding: 12px; border: 3px solid #BCAAA4; border-radius: 15px; font-size: 1.2rem; margin-bottom: 10px; height: 50px; outline: none; }
+        input:focus { border-color: var(--orange); }
+        
+        .opt-btn { background: var(--yellow); border: 3px solid var(--brown); border-radius: 15px; padding: 10px; cursor: pointer; font-weight: bold; margin: 5px; transition: 0.2s; box-shadow: 0 4px 0 var(--brown); }
+        .opt-btn.active { transform: translateY(4px); box-shadow: none; background: var(--orange); color: white; }
+        
+        .btn-main { width: 100%; padding: 15px; border-radius: 20px; border: 4px solid var(--brown); font-size: 1.3rem; font-weight: bold; cursor: pointer; margin-top: 10px; background: var(--yellow); box-shadow: 0 6px 0 var(--brown); transition: 0.2s;}
+        .btn-main:active { transform: translateY(6px); box-shadow: none; }
+
+        .avatar-grid { display: flex; justify-content: center; margin: 15px 0; }
+        .upload-box { background: #f5f5f5; border: 4px dashed var(--orange); color: var(--orange); font-size: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; width: 100px; height: 100px; border-radius: 20px; cursor: pointer; transition: 0.2s; }
+        .upload-box:hover { background: #FFE0B2; transform: scale(1.05); }
+        .custom-avatar-img { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; vertical-align: middle; border: 2px solid var(--orange); }
+
+        .highlight-link { color: var(--red); font-size: 1.2rem; font-weight: 900; cursor: pointer; text-decoration: underline; animation: pulseLink 1.5s infinite; margin-top: 15px; }
+        @keyframes pulseLink { 0% { transform: scale(1); } 50% { transform: scale(1.08); color: var(--orange); } 100% { transform: scale(1); } }
+
+        .pwd-container { position: relative; }
+        .eye-icon { position: absolute; right: 15px; top: 12px; cursor: pointer; font-size: 1.3rem; user-select: none; }
+
+        #user-badge { background: var(--brown); color: white; padding: 10px 20px; border-radius: 20px; font-size: 1.2rem; font-weight: bold; display: inline-block; margin-bottom: 15px; border: 3px solid var(--yellow); }
+
+        #players-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; width: 100%; }
+        .player-row { display: flex; align-items: center; justify-content: space-between; background: white; border: 3px solid var(--brown); padding: 12px 20px; border-radius: 15px; font-size: 1.2rem; width: 100%; text-align: left; }
+        .player-number { background: var(--brown); color: white; padding: 2px 10px; border-radius: 10px; font-weight: bold; margin-right: 10px; }
+        .method-tag { font-size: 0.9rem; color: #777; font-weight: normal; margin-left: 5px; }
+
+        .browser-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .browser-content { background: white; border: 6px solid var(--brown); border-radius: 30px; padding: 25px; width: 90%; max-width: 600px; text-align: center; }
+        .room-item { background: #FFF3E0; border: 3px solid var(--brown); padding: 15px; border-radius: 15px; margin-bottom: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center;}
+        
+        .timer-bar { height: 25px; background: #eee; border: 3px solid var(--brown); border-radius: 20px; overflow: hidden; margin: 20px 0; }
+        #speed-bar { height: 100%; background: var(--red); width: 100%; transition: width 1s linear; }
+        
+        .neon-char { font-size: 3.5rem; color: var(--brown); font-weight: 900; background: var(--yellow); padding: 5px 20px; border-radius: 15px; border: 4px solid var(--brown); margin-right: 10px; }
+
+        .score-table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; border: 3px solid var(--brown); border-radius: 15px; overflow: hidden; }
+        .score-table th { background: var(--brown); color: white; padding: 10px; }
+        .score-table td { padding: 10px; border-bottom: 1px dashed #ccc; font-size: 1.2rem;}
+
+        #elimination-popup .modal-content {
+            background-color: var(--red); border: 8px solid #b71c1c; border-radius: 40px; padding: 40px; color: white; text-align: center;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: shake 0.5s infinite;
+        }
+        @keyframes shake { 0% { transform: translate(2px, 2px); } 20% { transform: translate(-2px, -2px); } 40% { transform: translate(4px, 0); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(2px, -2px); } 100% { transform: translate(0, 0); } }
+
+        /* ✨ แอนิเมชันสำหรับสไลด์การ์ด */
+        @keyframes slideInRight { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideInLeft { from { transform: translateX(-30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        /* 🚨 แอนิเมชันสำหรับหน้าจอกระพริบสีแดงตอนตาย */
+        @keyframes dangerFlash {
+            0% { opacity: 0.1; }
+            100% { opacity: 0.45; }
+        }
+
+        /* สไตล์ปุ่มลูกศร */
+        .arrow-btn {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 70px; height: 70px; background: white; border: 6px solid var(--brown);
+            border-radius: 20px; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; box-shadow: 0 8px 0 var(--brown); z-index: 100;
+        }
+        .arrow-btn:active { margin-top: 8px; box-shadow: none; }
+        .arrow-right { right: -110px; }
+        .arrow-left { left: -110px; }
+    </style>
+</head>
+<body>
+
+    <h1 id="main-title">🐵 Monkey Word Speed Chain 🍌</h1>
+
+    <div id="auth-screen" class="card">
+        <h2>🍌 เข้าสู่ถ้ำลิง 🍌</h2>
+        
+        <div id="register-section" class="setup-card" style="margin-bottom: 20px; display: none;">
+            <h3 style="margin-top:0;">🌟 อัปโหลดรูปประจำตัว</h3>
+            <div class="avatar-grid">
+                <div class="upload-box" id="custom-upload-box" onclick="document.getElementById('avatar-upload').click()">
+                    <span style="font-size: 2rem;">📷</span>
+                    <span style="font-weight: bold;">อัปโหลด</span>
+                </div>
+                <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
+            </div>
+            
+            <div class="input-label">📝 ตั้งชื่อลิงของคุณ:</div>
+            <input type="text" id="reg-username" placeholder="ระบุชื่อเท่ๆ..." autocomplete="off">
+            <div class="input-label">🔒 ตั้งรหัสผ่าน:</div>
+            <div class="pwd-container">
+                <input type="password" id="reg-password" placeholder="รหัสผ่าน..." autocomplete="off">
+                <span class="eye-icon" onclick="togglePassword('reg-password', this)">👁️</span>
+            </div>
+            <button class="btn-main" style="background: var(--green); color:white;" onclick="registerUser()">สมัครเลย!</button>
+            <p style="cursor: pointer; color: var(--brown); font-weight:bold; margin-top: 15px;" onclick="toggleAuthMode()">⬅ กลับไปหน้าเข้าถ้ำ</p>
+        </div>
+
+        <div id="login-section" class="setup-card">
+            <div class="input-label">🐒 ชื่อลิงของคุณ:</div>
+            <input type="text" id="log-username" placeholder="กรอกชื่อ..." autocomplete="off">
+            <div class="input-label">🔑 รหัสผ่าน:</div>
+            <div class="pwd-container">
+                <input type="password" id="log-password" placeholder="รหัสผ่าน..." autocomplete="off">
+                <span class="eye-icon" onclick="togglePassword('log-password', this)">👁️</span>
+            </div>
+            <button class="btn-main" onclick="loginUser()">เข้าถ้ำเลย!</button>
+            <p class="highlight-link" onclick="toggleAuthMode()">✨ ยังไม่มีไอดี? กดสมัครตรงนี้ ✨</p>
+        </div>
+        <p id="auth-error-msg" style="color: red; font-weight: bold; margin-top: 15px; font-size: 1.1rem;"></p>
+    </div>
+
+    <div class="slider-wrapper">
+
+        <div id="room-setup-screen" class="card hidden" style="min-height: 540px;">
+            <div class="arrow-btn arrow-right" onclick="slideWithAnimation('right')">
+                <span style="font-size: 2rem; color: var(--brown); font-weight: bold; margin-left: 6px;">▶</span>
+            </div>
+
+            <div id="user-badge">🐵 ผู้เล่น: <span id="display-username">---</span></div>
+            <div class="setup-grid">
+                <div class="setup-card">
+                    <h2>👑 สร้างฝูงใหม่</h2>
+                    <div class="input-label">🔑 ตั้งรหัสห้อง (ตัวเลข/ตัวอักษร):</div>
+                    <input type="text" id="create-code" placeholder="ตั้งรหัสห้อง..." autocomplete="off">
+                    
+                    <div style="text-align: left; margin-top: 10px;">
+                        <label style="font-weight: bold; color: var(--brown);">เวลาต่อรอบ:</label>
+                        <button class="opt-btn time-btn active" onclick="setTime(5, this)">5 วิ</button>
+                        <button class="opt-btn time-btn" onclick="setTime(10, this)">10 วิ</button>
+                    </div>
+                    <div style="text-align: left; margin-top: 5px; margin-bottom: 10px;">
+                        <label style="font-weight: bold; color: var(--brown);">จำนวนผู้เล่น:</label>
+                        <button class="opt-btn player-btn active" onclick="setMaxPlayers(3, this)">3 คน</button>
+                        <button class="opt-btn player-btn" onclick="setMaxPlayers(5, this)">5 คน</button>
+                    </div>
+                    
+                    <button class="btn-main" onclick="createRoom()">สร้างห้องเลย!</button>
+                    <button class="btn-main" style="background: var(--green); color: white;" onclick="playWithBot()">🤖 เล่นกับบอท</button>
+                </div>
+                
+                <div class="setup-card" style="background: #E3F2FD;">
+                    <h2>🚪 เข้าร่วมฝูง</h2>
+                    <div class="input-label">🔑 ใส่รหัสห้องที่ต้องการเข้า:</div>
+                    <input type="text" id="join-code" placeholder="ใส่รหัสห้องเพื่อน..." autocomplete="off">
+                    <button class="btn-main" style="background: #2196F3; color: white;" onclick="joinRoom()">เข้าร่วมเลย!</button>
+                    <hr style="border-top: 2px dashed #BCAAA4; margin: 15px 0;">
+                    <button class="btn-main" style="background: var(--brown); color: white;" onclick="openRoomBrowser()">🌐 ค้นหาห้องออนไลน์</button>
+                    <button class="btn-main" style="background: var(--red); color: white; margin-top: 15px;" onclick="location.reload()">ออกจากระบบ</button>
+                </div>
+            </div>
+            <p id="error-msg" style="color: red; font-weight: bold; margin-top: 15px;"></p>
+        </div>
+
+        <div id="creators-screen" class="card hidden" style="min-height: 540px; display: flex; flex-direction: column; justify-content: center;">
+            <div class="arrow-btn arrow-left" onclick="slideWithAnimation('left')">
+                <span style="font-size: 2rem; color: var(--brown); font-weight: bold; margin-right: 6px;">◀</span>
+            </div>
+
+            <h2 style="font-size: 2.2rem; margin-top: -40px; margin-bottom: 35px; color: var(--brown); text-align: center;">รายชื่อผู้จัดทำ</h2>
+            
+            <div style="display: flex; flex-direction: column; gap: 15px; text-align: left; max-width: 600px; margin: 0 auto; width: 100%;">
+                
+                <div class="player-row" style="background: white; border: 3px solid var(--brown); padding: 15px 20px; border-radius: 15px; font-size: 1.2rem; display: flex; align-items: center; justify-content: flex-start; gap: 20px;">
+                    <span style="background: var(--brown); color: white; border-radius: 10px; padding: 2px 15px; font-weight: bold; width: 45px; text-align: center;">1</span>
+                    <span style="color: #777; font-style: italic;">(ว่างไว้ก่อน)</span>
+                </div>
+                
+                <div class="player-row" style="background: white; border: 3px solid var(--brown); padding: 15px 20px; border-radius: 15px; font-size: 1.2rem; display: flex; align-items: center; justify-content: flex-start; gap: 20px;">
+                    <span style="background: var(--orange); color: white; border-radius: 10px; padding: 2px 15px; font-weight: bold; width: 45px; text-align: center;">2</span>
+                    <span><b>นายณัฐวิโรจน์ ดาสุข</b> <span style="color: #555; font-size: 1rem; margin-left: 10px;">สทส.2/2 020</span></span>
+                </div>
+                
+                <div class="player-row" style="background: white; border: 3px solid var(--brown); padding: 15px 20px; border-radius: 15px; font-size: 1.2rem; display: flex; align-items: center; justify-content: flex-start; gap: 20px;">
+                    <span style="background: var(--yellow); color: black; border-radius: 10px; padding: 2px 15px; font-weight: bold; width: 45px; text-align: center;">3</span>
+                    <span><b>นาย ธนภัทร โซ่ลาย</b> <span style="color: #555; font-size: 1rem; margin-left: 10px;">สทส.2/2 022</span></span>
+                </div>
+                
+                <div class="player-row" style="background: white; border: 3px solid var(--brown); padding: 15px 20px; border-radius: 15px; font-size: 1.2rem; display: flex; align-items: center; justify-content: flex-start; gap: 20px;">
+                    <span style="background: var(--brown); color: white; border-radius: 10px; padding: 2px 15px; font-weight: bold; width: 45px; text-align: center;">4</span>
+                    <span><b>นายศิริราชย์ อินแก้ว</b> <span style="color: #555; font-size: 1rem; margin-left: 10px;">สทส.2/2 029</span></span>
+                </div>
+                
+            </div>
+        </div>
+
+    </div>
+
+    <div id="lobby-screen" class="card hidden">
+        <h2 id="lobby-title">รอฝูงลิง (0/3)</h2>
+        <div id="players-list"></div>
+        <button id="start-btn" class="btn-main" onclick="startGame()" disabled>รอหัวหน้าห้องเริ่มเกม...</button>
+        <button class="btn-main" style="background: var(--red); border-color: #b71c1c; color: white; margin-top: 15px;" onclick="leaveRoom()">🚪 ออกจากห้องนี้</button>
+    </div>
+
+    <div id="game-screen" class="card hidden">
+        <h2 id="last-word" style="font-size: 2rem; color: #555;">คำก่อนหน้า: ---</h2>
+        <div class="timer-bar"><div id="speed-bar"></div></div>
+        <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 10px;">
+            <span id="locked-letter" class="neon-char">?</span>
+            <input type="text" id="word-input" style="width: 250px; font-size: 2rem; height: 75px; text-transform: uppercase;" onkeyup="checkEnter(event)" autocomplete="off">
+        </div>
+        <p id="game-warning" style="color: var(--red); font-weight: bold; height: 25px; margin: 0;"></p>
+    </div>
+
+    <div id="room-browser-modal" class="browser-modal hidden">
+        <div class="browser-content">
+            <h2>📡 ค้นหาฝูงลิงออนไลน์</h2>
+            <div id="room-list-container" style="max-height: 350px; overflow-y: auto; margin: 15px 0;"></div>
+            <button class="btn-main" onclick="closeRoomBrowser()">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+
+    <div id="elimination-popup" class="browser-modal hidden">
+        <div class="modal-content" style="z-index: 1001; position: relative;">
+            <h1 style="font-size: 5rem; margin: 0;">💥</h1>
+            <h2 id="elimination-msg" style="font-size: 2rem;">ระเบิดทำงาน!</h2>
+        </div>
+    </div>
+
+    <div id="red-flash-overlay" class="hidden" style="position: fixed; inset: 0; background-color: red; z-index: 999; pointer-events: none; animation: dangerFlash 0.3s infinite alternate;"></div>
+
+    <div id="epic-winner-popup" class="browser-modal hidden">
+        <div class="card" style="width: 90%; max-width: 600px;">
+            <h1 id="win-headline">👑 พญาวานรผู้ชนะ!</h1>
+            <h2 id="epic-winner-name" style="font-size: 2.5rem; color: var(--orange); margin: 10px 0;">---</h2>
+            <table class="score-table">
+                <thead><tr><th>อันดับ</th><th>ชื่อ</th><th>คำที่ถูก ✅</th><th>พิมพ์ผิด ❌</th></tr></thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+            <button class="btn-main" onclick="backToLobby()">🐵 กลับไปรอเล่นอีกรอบ</button>
+            <button class="btn-main" style="background: #ccc; border-color: #999;" onclick="exitGame()">🚪 ออกจากเกม (หาห้องใหม่)</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
